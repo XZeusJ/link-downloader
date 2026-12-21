@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import icons, theme, ui
+from .ui_kit import LOGIN_STORAGE
 from .history import PAN
 from .pan import error_code, fmt_bytes
 from .tg import (  # noqa: F401  （is_tg_url 等给 gui.py 用）
@@ -976,7 +977,7 @@ class TgLoginDialog(QDialog):
         self._fit_stack(self.stack.currentIndex())     # 后加的几页也设好（当前页没变时不会再触发 currentChanged）
         self.status = _label('', 'meta', wrap=True)
         v.addWidget(self.status)
-        note = _label('登录信息加密保存在本机（只有当前 Windows 用户能解开），只用来读取你打开的频道和下载里面的文件，'
+        note = _label(LOGIN_STORAGE + '，只用来读取你打开的频道和下载里面的文件，'
                       '不会发消息、不会改动你的账号。在 Telegram 的「设备」里可以看到并随时退出这次登录。', 'hint', wrap=True)
         v.addWidget(note)
         btns = QHBoxLayout()
@@ -1464,7 +1465,7 @@ class TgMixin:
         self.tg_refresh_status()
 
     def tg_apply_proxy(self, force=False):
-        """连接 Telegram、Mega、PikPak 用的代理：设置里填的代理，没填就用 Windows 的系统代理（国内直连不了它们）。"""
+        """连接 Telegram、Mega、PikPak 用的代理。设置里留空时用系统代理。"""
         proxy = (self.settings.proxy or '').strip() or system_proxy()
         if force or proxy != getattr(self, '_tg_proxy', None):
             self._tg_proxy = proxy

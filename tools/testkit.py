@@ -29,6 +29,8 @@ def sandbox():
         _box = tempfile.mkdtemp(prefix='vd-test-')
         atexit.register(shutil.rmtree, _box, True)
         os.environ['APPDATA'] = _box
+        # macOS 的系统代理也可能接管回环流量，把测试服务器模拟的断连变成 502。
+        os.environ['no_proxy'] = '127.0.0.1,localhost,::1'
         if ROOT not in sys.path:
             sys.path.insert(0, ROOT)
         # 项目文件夹里可能有旧版留下的数据。数据文件夹是空的，config.py 就会去那里搬；B站 登录的旧文件搬完还会删掉。
@@ -38,6 +40,10 @@ def sandbox():
             f.write('{}')
         from app import bilibili
         bilibili._OLD_PATHS = [p for p in bilibili._OLD_PATHS if p.startswith(_box)]
+        if sys.platform == 'darwin':
+            # 离线回归只用一次性的测试密钥，禁止访问用户的登录钥匙串。
+            from app import macos_secrets
+            macos_secrets._master = os.urandom(32)
     return _box
 
 

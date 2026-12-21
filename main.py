@@ -9,7 +9,16 @@ if sys.stdout is None or sys.stderr is None:
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+if __name__ == '__main__' and sys.platform == 'darwin' and sys.argv[1:] == ['--selftest-macos']:
+    # 自检必须在读取配置和在线内核前建立隔离目录。
+    from macos.smoke import main
+    main()
+    sys.exit(0)
+
 if getattr(sys, 'frozen', False):
+    if sys.platform == 'darwin':
+        import certifi
+        os.environ.setdefault('SSL_CERT_FILE', certifi.where())
     # 打包版：如果在设置里更新过解析内核，优先使用 core_update 文件夹里的新版本
     from app import core_update
     core_update.install_override()

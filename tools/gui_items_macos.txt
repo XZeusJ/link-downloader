@@ -1,0 +1,78 @@
+# Intel Mac 界面与 gui_items.txt 的差异。在 Mac 上设 VD_ITEMS=save 运行 test_gui_smoke.py 更新。
+
+[CardTest.test_cloud_marks]
+-MainWindow	按钮	关闭
+-MainWindow	按钮	最大化
+-MainWindow	按钮	最小化
+
+[CardTest.test_failed_cards]
+-LoginDialog	文字	等待登录…（登录好以后关掉浏览器窗口，或者点「完成」）
+-SettingsPanel	文字	未登录。登录信息加密保存在本机（只有当前 Windows 用户能解开）
++LoginDialog	文字	登录后请回到这里点「完成」，仅关闭 Mac 浏览器窗口可能仍在后台运行。
++SettingsPanel	文字	未登录。登录信息加密保存在本机，密钥由 macOS 钥匙串保管
+
+[CardTest.test_pan_batches]
+-QRLoginDialog	文字	登录信息加密保存在本机（只有当前 Windows 用户能解开），只用于下载网盘分享。
++QRLoginDialog	文字	登录信息加密保存在本机，密钥由 macOS 钥匙串保管，只用于下载网盘分享。
+
+[CardTest.test_task_cards]
+-MainWindow	文字	字幕存成了和视频同名的 .srt 文件，放在一起：用 PotPlayer、VLC、MPC-HC 打开视频会自动显示。Wi…
+-TaskView	文字	字幕存成了和视频同名的 .srt 文件，放在一起：用 PotPlayer、VLC、MPC-HC 打开视频会自动显示。Wi…
++MainWindow	文字	字幕已存为与视频同名的 .srt 文件。将它们放在同一文件夹，用 IINA 或 VLC 打开视频即可加载字幕。
++TaskView	文字	字幕已存为与视频同名的 .srt 文件。将它们放在同一文件夹，用 IINA 或 VLC 打开视频即可加载字幕。
+
+[CardTest.test_telegram_cards]
+-TgLoginDialog	文字	登录信息加密保存在本机（只有当前 Windows 用户能解开），只用来读取你打开的频道和下载里面的文件，不会发消息、不会…
++TgLoginDialog	文字	登录信息加密保存在本机，密钥由 macOS 钥匙串保管，只用来读取你打开的频道和下载里面的文件，不会发消息、不会改动你的…
+
+[DialogTest.test_open_avatar]
+-SettingsPanel	文字	下载在后台继续；右键托盘图标选「退出」才会真正退出
+-SettingsPanel	文字	关闭窗口时缩小到托盘
+-SettingsPanel	文字	跟随 Windows 的浅色 / 深色设置，或固定一种
+-SettingsPanel	输入	例如 Ctrl+Alt+D
++SettingsPanel	文字	关闭窗口后继续下载
++SettingsPanel	文字	点击菜单栏图标可恢复窗口，按 ⌘Q 退出程序
++SettingsPanel	文字	跟随 macOS 的浅色 / 深色设置，或固定一种
++SettingsPanel	输入	例如 Ctrl+Option+D
+
+[DialogTest.test_open_bili_login]
+-BiliLoginDialog	文字	登录信息只保存在本机（%APPDATA%\VideoDownloader），仅用于解析 B站 视频。
++BiliLoginDialog	文字	登录信息只保存在本机（由 macOS 钥匙串保护），仅用于解析 B站 视频。
+
+[DialogTest.test_open_cloud_help]
+-CloudHelpDialog	文字	电脑：在浏览器里按 Ctrl + J 打开下载列表，点文件下面的「在文件夹中显示」。 手机：一般在「下载」文件夹里，导入…
++CloudHelpDialog	文字	在访达里打开「下载」，或者从浏览器的下载记录里选择「在访达中显示」。
+
+[DialogTest.test_open_tour]
+-TourPanel	文字	默认在「下载\链接解析下载器」文件夹里。输入框下方左边的文件夹按钮 →「打开文件夹」或「更改保存位置」。网盘、种子、Te…
++TourPanel	文字	默认在「下载/链接解析下载器」文件夹里。输入框下方左边的文件夹按钮 →「打开文件夹」或「更改保存位置」。网盘、种子、Te…
+
+[MenuTest.test_account_menu]
+-SettingsPanel	按钮	关闭（Esc） ¦ 常规 ¦ 字体 ¦ 下载 ¦ 字幕与弹幕 ¦ 通知 ¦ 网络与登录 ¦ 解析内核 ¦ 谷歌云盘 ¦ 新手帮助 ¦ 关于 ¦ 复制群号 ¦ 再看一遍新手引导 ¦ 解析失败怎么办？ ¦ 登录过了，为什么还说要登录？怎么知道登录成功没有？ ¦ 提示「连不上 YouTube / X」「网络连接失败」 ¦ X（推特）提示没有找到视频 / 要登录 ¦ 哪些内容下不了？ ¦ 第一次用：复制 → 粘贴 → 选清晰度 → 下载 ¦ 能下载哪些网站、哪些文件 ¦ 选清晰度、只要音频、只下一段 ¦ 录直播 ¦ 图文帖：只下其中几张图片 ¦ X（推特）的动图（GIF） ¦ 微信视频号 ¦ 字幕、弹幕、封面 ¦ 把评论区存下来（B站、YouTube） ¦ 合集、分P、UP 主主页、收藏夹、播放列表、抖音合集 / 短剧 ¦ B站：登录和大会员画质 ¦ 网盘分享：百度网盘、夸克网盘、N云盘、Mega、PikPak ¦ PikPak：哪些要登录、怎么登录 ¦ 网盘分享的二维码（海报、截图） ¦ 磁力链接、种子 ¦ Telegram 频道、群组、机器人 ¦ 网盘或 Telegram 提示这批文件已经加入下载列表 ¦ 网站登录和 Cookie（YouTube、X、TikTok 等） ¦ 文件存在哪 ¦ 移除任务后，文件还在吗 ¦ 后台下载、锁屏、关掉窗口 ¦ 国内要开代理（VPN）的网站 ¦ 解析内核更新（网站改版后解析不了时） ¦ 历史记录、分区、搜索 ¦ 谷歌云盘备份 ¦ YouTube 提示人机验证（not a bot）/ 要登录 / 只有 Np ¦ YouTube 以前能下，突然所有视频都解析失败 ¦ 抖音提示「要求人机验证」/ 一直写着「排队中」 ¦ B站 只有 NP / NK 选不了 / 会员专享下不了 ¦ B站 视频带不带弹幕，在哪里改？ ¦ 下载等很久才开始 / 进度走一段停一段 ¦ 视频下载很慢 ¦ 下载停在 N%～N% 不动 / 重试也下不完 ¦ 下载时显示的大小和最后的文件不一样 ¦ 下载的时候电脑变卡 ¦ 网盘下载很慢 / 被限速 ¦ 百度、夸克提示「网盘剩余空间不足」 ¦ 百度网盘的大文件为什么要先转存、下得这么慢 ¦ PikPak 提示「不给没登录的人下」「只给前 N%」「网盘剩余空间不足」 ¦ 网盘要我输入验证码 ¦ 种子一直 N% / 很慢 ¦ 下载好了找不到文件 ¦ 下载的字幕在播放器里不显示 ¦ 下载的片段在播放器里放不了 / 显示的总长不对 ¦ 更新软件：在哪里更新？下载很慢、打不开怎么办？ ¦ Windows 提示「已保护你的电脑」/ 杀毒软件拦截 / 打开就闪退 ¦ 我的账号、Cookie 安全吗？ ¦ 软件收费吗？ ¦ 这个软件和 yt-dlp、IDM、FDM、直接让 AI 帮我下载有什么不同？ ¦ 出了问题怎么反馈？
+-SettingsPanel	文字	新版本发布在 GitHub。用安装包装的可以在软件里直接下载并安装；免安装版下载新的压缩包，解压成一个新的文件夹来用。设…
++SettingsPanel	按钮	关闭（Esc） ¦ 常规 ¦ 字体 ¦ 下载 ¦ 字幕与弹幕 ¦ 通知 ¦ 网络与登录 ¦ 解析内核 ¦ 谷歌云盘 ¦ 新手帮助 ¦ 关于 ¦ 复制群号 ¦ 再看一遍新手引导 ¦ 解析失败怎么办？ ¦ 登录过了，为什么还说要登录？怎么知道登录成功没有？ ¦ 提示「连不上 YouTube / X」「网络连接失败」 ¦ X（推特）提示没有找到视频 / 要登录 ¦ 哪些内容下不了？ ¦ 第一次用：复制 → 粘贴 → 选清晰度 → 下载 ¦ 能下载哪些网站、哪些文件 ¦ 选清晰度、只要音频、只下一段 ¦ 录直播 ¦ 图文帖：只下其中几张图片 ¦ X（推特）的动图（GIF） ¦ 微信视频号 ¦ 字幕、弹幕、封面 ¦ 把评论区存下来（B站、YouTube） ¦ 合集、分P、UP 主主页、收藏夹、播放列表、抖音合集 / 短剧 ¦ B站：登录和大会员画质 ¦ 网盘分享：百度网盘、夸克网盘、N云盘、Mega、PikPak ¦ PikPak：哪些要登录、怎么登录 ¦ 网盘分享的二维码（海报、截图） ¦ 磁力链接、种子 ¦ Telegram 频道、群组、机器人 ¦ 网盘或 Telegram 提示这批文件已经加入下载列表 ¦ 网站登录和 Cookie（YouTube、X、TikTok 等） ¦ 文件存在哪 ¦ 移除任务后，文件还在吗 ¦ 后台下载、锁屏、关掉窗口 ¦ 国内要开代理（VPN）的网站 ¦ 解析内核更新（网站改版后解析不了时） ¦ 历史记录、分区、搜索 ¦ 谷歌云盘备份 ¦ YouTube 提示人机验证（not a bot）/ 要登录 / 只有 Np ¦ YouTube 以前能下，突然所有视频都解析失败 ¦ 抖音提示「要求人机验证」/ 一直写着「排队中」 ¦ B站 只有 NP / NK 选不了 / 会员专享下不了 ¦ B站 视频带不带弹幕，在哪里改？ ¦ 下载等很久才开始 / 进度走一段停一段 ¦ 视频下载很慢 ¦ 下载停在 N%～N% 不动 / 重试也下不完 ¦ 下载时显示的大小和最后的文件不一样 ¦ 下载的时候电脑变卡 ¦ 网盘下载很慢 / 被限速 ¦ 百度、夸克提示「网盘剩余空间不足」 ¦ 百度网盘的大文件为什么要先转存、下得这么慢 ¦ PikPak 提示「不给没登录的人下」「只给前 N%」「网盘剩余空间不足」 ¦ 网盘要我输入验证码 ¦ 种子一直 N% / 很慢 ¦ 下载好了找不到文件 ¦ 下载的字幕在播放器里不显示 ¦ 下载的片段在播放器里放不了 / 显示的总长不对 ¦ 更新软件：在哪里更新？下载很慢、打不开怎么办？ ¦ Mac 版的安装和数据位置 ¦ 我的账号、Cookie 安全吗？ ¦ 软件收费吗？ ¦ 这个软件和 yt-dlp、IDM、FDM、直接让 AI 帮我下载有什么不同？ ¦ 出了问题怎么反馈？
++SettingsPanel	文字	仅检查此分支发布的 Intel Mac 版本。更新时退出应用再替换，设置和历史记录都会保留。
+
+[MenuTest.test_composer_menus]
+-SettingsPanel	文字	资源管理器缩略图、播放器里直接显示封面
++SettingsPanel	文字	在支持封面的播放器中显示缩略图
+
+[PageTest.test_settings_accounts]
+-SettingsPanel	文字	关闭后，上传成功的文件会移到回收站（可以从回收站恢复）
++SettingsPanel	文字	关闭后，上传成功的文件会移到废纸篓（可以从废纸篓恢复）
+
+[PageTest.test_settings_pages]
+-SettingsPanel	下拉	默认（VDSans，开源） ¦ VDSans ¦ VDSerif
+-SettingsPanel	下拉	默认（VDSerif，开源） ¦ VDSans ¦ VDSerif
+-SettingsPanel	下拉	默认（微软雅黑）
+-SettingsPanel	文字	格式不对：需要 Ctrl / Alt / Win + 字母、数字或 FN~FN，例如 Ctrl+Alt+D
++SettingsPanel	下拉	默认（VDSans，开源） ¦ Menlo ¦ PingFang SC
++SettingsPanel	下拉	默认（VDSerif，开源） ¦ Menlo ¦ PingFang SC
++SettingsPanel	下拉	默认（苹方）
++SettingsPanel	文字	请用 Control / Option / Cmd 搭配字母、数字或 FN~FN，例如 Ctrl+Option+D
+
+[WindowTest.test_look]
+-MainWindow	按钮	还原
+
+[WindowTest.test_notices]
++MainWindow	按钮	关闭

@@ -26,6 +26,7 @@ from . import (
     collection, comments, explain, help_guide, APP_NAME, APP_VERSION, avatar, bilibili, browser, core,
     core_update, greetings, icons, pan, proc_job, runtime_update, logsafe, task_events, task_store, theme, ui,
 )
+from .app_update import MAC_REPO, REPO
 from .bili_dialog import BiliLoginDialog
 from .config import DATA, ROOT, Settings, ffmpeg_dir
 from .episode_dialog import EpisodeDialog
@@ -49,7 +50,7 @@ from .widgets import CoverDialog, CoverView, ElidedLabel, ShrinkLabel, ThumbLoad
 from . import ui_kit
 from .fmt import fmt_duration, fmt_speed, fmt_ago
 from .ui_kit import (
-    COLUMN, reveal_in_explorer, app_icon_path, set_btn_icon, _refresh_btn_icons, button, label,
+    COLUMN, open_path, reveal_in_explorer, app_icon_path, set_btn_icon, _refresh_btn_icons, button, label,
     restyle, clear_widget, centered, scroll_area,
 )
 from .result_card import will_burn, danmaku_tag, danmaku_chip_tip, ResultRow, ResultCard
@@ -66,7 +67,7 @@ from .results_page import ResultsPage, PRESETS, AUDIO_PRESETS, PRESET_BY_KEY
 _themed_buttons = ui_kit._themed_buttons
 log = logging.getLogger('app')
 
-GITHUB_URL = 'https://github.com/MoyerZhang-Claude/link-downloader'
+GITHUB_URL = 'https://github.com/' + (MAC_REPO if sys.platform == 'darwin' else REPO)
 RETRY_PATH = os.path.join(DATA, 'retry_urls.json')     # 更新内核后重启：要自动重新解析的链接
 
 greeting = greetings.greeting       # 首页问候语：按时间、星期、节日随机（见 greetings.py）
@@ -234,7 +235,7 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, UpdateMixin, BiliMix
         self.task_lines = {}        # task.id -> TaskView（解析结果卡片里）
         self.task_row = {}          # task.id -> 解析结果 token
         # 启动时剪贴板里已有的内容一律不理会，只提示之后新复制的链接
-        self._last_clip = QGuiApplication.clipboard().text()
+        self._last_clip = QGuiApplication.clipboard().text() if self.settings.auto_parse_clipboard else ''
         self.setAcceptDrops(True)       # 把 .torrent 文件拖进窗口就打开
         self._clip_urls = []
         self._pending_cover_saves = {}   # url -> [(title, dir)]
@@ -382,13 +383,17 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, UpdateMixin, BiliMix
         self.notice = ui.NoticeBar(central)
         self.frameless = Frameless(self)          # 去掉系统标题栏，右上角自己画窗口按钮
         self.frameless.on_resume = lambda: QTimer.singleShot(0, self._on_system_resume)
-        QShortcut(QKeySequence('Ctrl+,'), self, activated=self._open_settings)
+        if sys.platform == 'darwin' and QApplication.platformName() == 'cocoa':
+            from . import macos_ui
+            macos_ui.install(self)
+        else:
+            QShortcut(QKeySequence('Ctrl+,'), self, activated=self._open_settings)
+            QShortcut(QKeySequence('Ctrl+L'), self, activated=self._new_parse)
+            QShortcut(QKeySequence('Ctrl+K'), self, activated=self._open_search)
         QShortcut(QKeySequence('Alt+Left'), self, activated=lambda: self.nav_step(-1))
         QShortcut(QKeySequence('Alt+Right'), self, activated=lambda: self.nav_step(1))
         self._nav_filter = _NavFilter(self)
         QApplication.instance().installEventFilter(self._nav_filter)
-        QShortcut(QKeySequence('Ctrl+L'), self, activated=self._new_parse)
-        QShortcut(QKeySequence('Ctrl+K'), self, activated=self._open_search)
         # 焦点不在输入框里时按 Ctrl+V（输入框、搜索框里的粘贴它们自己处理）：粘贴链接并解析，截图就识别二维码
         QShortcut(QKeySequence.Paste, self, activated=self._paste_and_parse)
         self._set_collapsed(self.settings.sidebar_collapsed)
@@ -806,7 +811,7 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, UpdateMixin, BiliMix
         # 有弹幕版时优先打开弹幕版（弹幕流畅，任何播放器都能看）
         path = task.burned_path if task.burned_path and os.path.exists(task.burned_path) else task.filepath
         if path and os.path.exists(path):
-            os.startfile(path)
+            open_path(path)
         else:
             self.notify('文件不存在（可能已被移动或删除）', 'error')
 
@@ -913,7 +918,10 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, UpdateMixin, BiliMix
         self.tray.show()
 
     def _show_from_tray(self):
-        self.showNormal()
+        if self.isMinimized():
+            self.showNormal()
+        else:
+            self.show()
         self.raise_()
         self.activateWindow()
 
@@ -972,7 +980,7 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, UpdateMixin, BiliMix
         if task.status in (core.DONE, core.EXISTS):
             m.addAction(ic('play_circle'), '打开文件', lambda: self._open_file(task))
             if task.burned_path and os.path.exists(task.burned_path) and task.filepath and task.filepath != task.burned_path:
-                m.addAction(ic('film'), '打开原视频（不带弹幕）', lambda: os.startfile(task.filepath))
+                m.addAction(ic('film'), '打开原视频（不带弹幕）', lambda: open_path(task.filepath))
         m.addAction(ic('folder'), '打开所在文件夹',
                     lambda: reveal_in_explorer(task.filepath or task._expected_name or task.out_dir))
         if task.status == core.FAILED and task.files.dump()['files']:
@@ -1008,7 +1016,7 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, UpdateMixin, BiliMix
     def _open_dir(self):
         d = self.settings.download_dir
         os.makedirs(d, exist_ok=True)
-        os.startfile(d)
+        open_path(d)
 
     def _open_settings(self, page=None):
         if self.settings_panel is None:
@@ -1238,9 +1246,12 @@ class MainWindow(CloudMixin, PanMixin, TgMixin, SniffMixin, UpdateMixin, BiliMix
             if not self.settings.tray_hint_shown:
                 self.settings.tray_hint_shown = True
                 self._save_settings()
-                self._tray_message(APP_NAME, '软件已缩小到托盘，下载会继续进行。\n'
-                                             f'按 {self.settings.hotkey or "托盘菜单"} 可以解析剪贴板里的链接；'
-                                             '右键托盘图标选「退出」才会真正退出。')
+                if sys.platform == 'darwin':
+                    self._tray_message(APP_NAME, '下载将在后台继续。点击菜单栏图标恢复窗口，按 ⌘Q 退出。')
+                else:
+                    self._tray_message(APP_NAME, '软件已缩小到托盘，下载会继续进行。\n'
+                                                 f'按 {self.settings.hotkey or "托盘菜单"} 可以解析剪贴板里的链接；'
+                                                 '右键托盘图标选「退出」才会真正退出。')
             return
         self._really_quit = False
         active = [t for t in self.manager.tasks if t.status in (core.RUNNING, core.MERGING, core.QUEUED)]
@@ -1308,6 +1319,11 @@ def _arm_exit_timeout():
         import ctypes
         terminate = ctypes.windll.kernel32.TerminateProcess
         timer = threading.Timer(9, terminate, args=(ctypes.c_void_p(-1), 0))
+        timer.daemon = True
+        timer.start()
+    elif sys.platform == 'darwin':
+        # 后台网络请求可能在收尾结束后仍阻止解释器退出。
+        timer = threading.Timer(10, os._exit, args=(0,))
         timer.daemon = True
         timer.start()
 

@@ -747,7 +747,7 @@ class LoginCheckTest(unittest.TestCase):
             self.assertEqual((name, tuple(re.findall(r'"([^"]+)"', domains)), tuple(re.findall(r'"([^"]+)"', names))), self.lc.SITES[key])
 
 
-@unittest.skipUnless(os.name == 'nt', '只有 Windows 电脑版有内置浏览器')
+@unittest.skipUnless(os.name == 'nt' or sys.platform == 'darwin', '仅桌面版支持独立浏览器登录')
 class LoginBrowserTest(unittest.TestCase):
     """登录网站用哪个浏览器（#20）：每个浏览器一个配置目录，每个网站记住是用哪个登录的"""
 

@@ -12,7 +12,7 @@ from .history import PAN, VIDEO
 from .theme import c
 from .ui import Chip, HLine
 from .fmt import fmt_ago
-from .ui_kit import COLUMN, reveal_in_explorer, button, label, clear_widget, centered, scroll_area
+from .ui_kit import open_path, COLUMN, reveal_in_explorer, button, label, clear_widget, centered, scroll_area
 from .history_rows import HistoryRow, ParseRow
 
 log = logging.getLogger('app')
@@ -24,7 +24,7 @@ class HistoryPage:
         m = ui.popup_menu(self)
         ic = lambda name: icons.icon(name, c('text2'))   # noqa: E731
         exists = bool(h['filepath']) and os.path.exists(h['filepath'])
-        a = m.addAction(ic('play_circle'), '打开', lambda: os.startfile(h['filepath']))
+        a = m.addAction(ic('play_circle'), '打开', lambda: open_path(h['filepath']))
         a.setEnabled(exists)
         a = m.addAction(ic('folder'), '打开所在文件夹', lambda: reveal_in_explorer(h['filepath']))
         a.setEnabled(exists)

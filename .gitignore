@@ -36,6 +36,9 @@ local.properties
 /build/
 /build_single_instance/
 /ffmpeg/
+/pan/bin/pan-engine
+/runtime/deno
+/runtime/deno.new
 *.apk
 *.aab
 *.zip

@@ -1,4 +1,4 @@
-"""YouTube 需要的 JS 运行时（Deno）：按需下载到数据目录，不打进安装包。
+"""YouTube 需要的 JS 运行时（Deno）。Mac 包内置 Intel 版，更新只写入数据目录。
 
 yt-dlp 从 2025.11 起解 YouTube 的验证要靠外部 JS 运行时（推荐 Deno）。普通用户的电脑上既没有 Deno 也没有 Node.js，
 YouTube 就会少清晰度或者直接失败。Deno 约 40 MB（解压后 110 MB），所以第一次解析 YouTube 时才下载一次：
@@ -12,6 +12,7 @@ import json
 import os
 import platform
 import re
+import sys
 import threading
 import time
 import urllib.request
@@ -43,12 +44,15 @@ def _log(level, msg):
 
 def _asset_name():
     arch = 'aarch64' if platform.machine().upper() in ('ARM64', 'AARCH64') else 'x86_64'
+    if sys.platform == 'darwin':
+        return f'deno-{arch}-apple-darwin.zip'
     return f'deno-{arch}-pc-windows-msvc.zip'
 
 
 def supported():
-    """只有 Windows 电脑版需要（安卓版用系统 WebView 的 V8）。"""
-    return os.name == 'nt' and platform.machine().upper() in ('AMD64', 'X86_64', 'ARM64', 'AARCH64')
+    """桌面版用外部运行时，安卓版用系统 WebView 的 V8。"""
+    return (os.name == 'nt' or sys.platform == 'darwin') and platform.machine().upper() in (
+        'AMD64', 'X86_64', 'ARM64', 'AARCH64')
 
 
 def _opener(proxy=''):
@@ -70,8 +74,29 @@ def _save_meta(meta):
     fsutil.write_json(META, meta)
 
 
+def _bundled_version():
+    base = getattr(sys, '_MEIPASS', None)
+    if sys.platform == 'darwin' and base and os.path.isfile(os.path.join(base, 'runtime', 'deno')):
+        try:
+            with open(os.path.join(base, 'deno_version.txt'), encoding='utf-8') as f:
+                return f.read().strip()
+        except OSError:
+            pass
+    return None
+
+
+def _version_tuple(version):
+    return tuple(map(int, re.findall(r'\d+', version or '')))
+
+
 def installed_version():
-    return (_load_meta().get('deno') or {}).get('version') if os.path.isfile(DENO) else None
+    downloaded = (_load_meta().get('deno') or {}).get('version') if os.path.isfile(DENO) else None
+    return max((downloaded, _bundled_version()), key=_version_tuple)
+
+
+def prefer_bundled():
+    version = _bundled_version()
+    return bool(version and version == installed_version())
 
 
 def deno_path():
@@ -93,7 +118,7 @@ def deno_path():
         except OSError:
             ok = False
         if not ok:
-            _log('warning', 'YouTube 组件（deno.exe）和安装时的校验值对不上，已删除，下次解析 YouTube 时重新下载')
+            _log('warning', 'YouTube 组件（Deno）和安装时的校验值对不上，已删除，下次解析 YouTube 时重新下载')
             try:
                 os.remove(DENO)
             except OSError:
@@ -191,7 +216,7 @@ def ensure(progress=None, proxy=''):
 
 def check_update(proxy='', force=False):
     """装过 Deno 的话每周看一次有没有新版本，有就换上。返回新版本号（没更新返回 None）。"""
-    if not supported() or not os.path.isfile(DENO):
+    if not supported() or not (os.path.isfile(DENO) or _bundled_version()):
         return None
     meta = _load_meta()
     info = meta.get('deno') or {}
@@ -199,7 +224,7 @@ def check_update(proxy='', force=False):
         return None
     with _install_lock:
         version = latest(proxy)[0]
-        if version and version != info.get('version'):
+        if version and _version_tuple(version) > _version_tuple(installed_version()):
             return install(None, proxy)
         info['checked'] = time.time()
         meta['deno'] = info

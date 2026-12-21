@@ -1,12 +1,21 @@
-# 链接解析下载器
+# 链接解析下载器 · Intel Mac 版
 
 把分享链接粘贴进来，就能下载里面的视频、图片和文件。抖音、B站、YouTube、X 等上千个网站，百度、夸克等网盘，还有磁力链接、Telegram 都行。
 
-免费、开源，有 Windows 电脑版和安卓版。使用前请先看 [使用条款与免责声明](#使用条款与免责声明)。
+这个分支基于 [MoyerZhang-Claude/link-downloader 2.9.2](https://github.com/MoyerZhang-Claude/link-downloader/tree/7d517bfe8cdf2f321fc946cbd7d3fec5ff2fb0fe)，适配 **Intel Mac（x86_64）和 macOS 15 及以上版本**。使用前请先看 [使用条款与免责声明](#使用条款与免责声明)。
 
-**[下载最新版](https://github.com/MoyerZhang-Claude/link-downloader/releases/latest)** · [新手帮助](使用文档/新手帮助.md) · [功能说明](使用文档/功能说明.md) · QQ 交流群 **1139904997**
+**[Mac 安装、使用与构建](使用文档/macOS.md)** · [新手帮助](使用文档/新手帮助.md) · [功能说明](使用文档/功能说明.md) · [上游 Windows 和 Android 下载](https://github.com/MoyerZhang-Claude/link-downloader/releases/latest)
 
-![电脑版界面](界面设计/电脑版界面预览.png)
+已有 Mac 压缩包时，解压后将 `链接解析下载器.app` 拖到「应用程序」。从源码构建时，先安装 Xcode 命令行工具及 uv 或 Python 3.13，然后在仓库根目录运行以下命令。
+
+```sh
+bash macos/build.sh --test
+open "dist/链接解析下载器.app"
+```
+
+应用内置 Python、Qt、网盘引擎、FFmpeg、ffprobe 和 Deno。复制链接，按 **Control + Option + D** 即可解析。默认保存到 `~/Downloads/链接解析下载器`。
+
+![Intel Mac 版解析本机测试视频](界面设计/Intel-Mac.png)
 
 电脑版可以一次解析多条链接，逐个选画质，也可以全部下载。
 
@@ -17,9 +26,9 @@
 
 安卓版打开左侧菜单可以查看下载和历史记录。往下滑能找到各个网盘、Telegram 和 BT 种子。
 
-## 下载
+## Windows 和 Android 下载
 
-打开 [发布页](https://github.com/MoyerZhang-Claude/link-downloader/releases/latest)，在最下面的 Assets 里选一个文件（x.x.x 是版本号；里面的「Source code」是源代码，不用下）：
+下表列出[上游发布页](https://github.com/MoyerZhang-Claude/link-downloader/releases/latest)的 Windows 和 Android 安装文件。Intel Mac 请使用[这个分支的构建说明](使用文档/macOS.md)。
 
 | 你用的是 | 下载这个 | 怎么装 |
 | --- | --- | --- |
@@ -62,22 +71,22 @@
 
 **明明登录过，为什么还说要登录？** 浏览器、手机 App 里登录过不算，要在本软件里登录一次：点卡片上的「去登录」。[详细 →](使用文档/新手帮助.md#登录过了为什么还说要登录怎么知道登录成功没有)
 
-**安卓版装不上？** 提示「缺乏开发者证书」「没有签名文件」「软件包似乎无效」，多半是安装包下载坏了：删掉它，换成手机自带的浏览器再下一次。提示「未验证」，确认是从上面的发布页或软件里的镜像下载的，选继续安装就行。[详细 →](使用文档/新手帮助.md#安卓版装不上--提示缺乏开发者证书软件包似乎无效未验证)
+**安卓版装不上？** 请先核对来源、版本和安装包完整性，遇到安全提示时保留系统防护。[详细说明](使用文档/新手帮助.md#安卓版装不上--提示缺乏开发者证书软件包似乎无效未验证)
 
-**Windows 提示「已保护你的电脑」？** 因为软件没有买代码签名证书。点「更多信息 → 仍要运行」。[详细 →](使用文档/新手帮助.md#windows-提示已保护你的电脑-杀毒软件拦截--打开就闪退)
+**Windows 提示「已保护你的电脑」？** 核对来源与校验值，查看 Windows 安全中心的保护历史记录。[详细说明](使用文档/新手帮助.md#windows-提示已保护你的电脑-杀毒软件拦截--打开就闪退)
 
 别的问题先翻 [新手帮助](使用文档/新手帮助.md)。软件里也有，还能搜索：电脑版点左下角头像 →「新手帮助」，手机版 设置 →「新手帮助」。
 
 ## 反馈和交流
 
-- QQ 交流群：**1139904997**
-- GitHub：[提交问题（Issue）](https://github.com/MoyerZhang-Claude/link-downloader/issues)
+- Mac 版问题请在[当前分支](https://github.com/XZeusJ/link-downloader)反馈，并附上 macOS 的版本。
+- Windows 和 Android 的上游反馈渠道为 [GitHub Issues](https://github.com/MoyerZhang-Claude/link-downloader/issues) 和 QQ 交流群 **1139904997**。
 
-请带上软件版本（设置 → 关于）、出问题的链接和卡片上的红字。电脑版最好再带上日志：左下角头像 →「查看日志」→「复制全部」，里面的登录信息已经打码。
+请带上软件版本（设置 → 关于）和卡片上的红字。分享日志前请再次检查并移除私人链接、账号、路径和登录信息。
 
 ## 支持的平台
 
-只有 Windows 和安卓版，没有苹果（macOS、iOS）和 Linux 版，也不打算做；给这些平台做适配的代码（PR）不会合并（[为什么](使用文档/开发说明.md#平台支持说明)）。需要的话，欢迎按 GPL-3.0 许可证复制一份（Fork）自己做。
+本分支维护 Intel Mac 版，保留上游的 Windows 与 Android 代码。原作者的[平台支持说明](使用文档/开发说明.md#平台支持说明)适用于上游项目。Mac 适配独立维护。
 
 想自己编译、改代码，看 [开发说明](使用文档/开发说明.md)。
 

@@ -90,9 +90,11 @@ def app_root():
 
 
 def data_root():
-    """用户数据目录 %APPDATA%\\VideoDownloader：设置、下载历史、未完成的任务、网站登录信息、头像、日志、内核更新。
-    装在 Program Files 里也能写；卸载 / 升级软件不会丢。B站登录和网盘账号本来就在这里。"""
-    return os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'VideoDownloader')
+    """用户数据与应用分开保存。macOS 默认写入 Application Support，APPDATA 可指定独立测试目录。"""
+    base = os.environ.get('APPDATA')
+    if not base and sys.platform == 'darwin':
+        base = os.path.expanduser('~/Library/Application Support')
+    return os.path.join(base or os.path.expanduser('~'), 'VideoDownloader')
 
 
 ROOT = app_root()
@@ -167,7 +169,7 @@ def _apply_pending():
 
 
 try:
-    os.makedirs(DATA, exist_ok=True)
+    os.makedirs(DATA, mode=0o700, exist_ok=True)
     _apply_pending()
     _auto_migrate()
 except OSError:
@@ -262,7 +264,7 @@ class Settings:
     close_to_tray: bool = True    # 关闭窗口时缩小到托盘，下载继续
     tray_hint_shown: bool = False
     tour_shown: bool = False      # 第一次打开时的新手引导看过了（设置 → 新手帮助 里能再看）
-    hotkey: str = 'Ctrl+Alt+D'    # 全局快捷键：解析剪贴板里的链接
+    hotkey: str = 'Ctrl+Option+D' if sys.platform == 'darwin' else 'Ctrl+Alt+D'
     check_core_update: bool = True
     auto_core_update: bool = True   # 有新内核时在后台直接下载，重启后生效
     core_channel: str = 'stable'    # 内核更新通道：stable 稳定版 / nightly 预览版
@@ -365,7 +367,18 @@ def exe_name(name):
 
 
 def ffmpeg_dir():
-    for d in (os.path.join(ROOT, 'ffmpeg'), os.path.join(getattr(sys, '_MEIPASS', ROOT), 'ffmpeg')):
-        if os.path.isfile(os.path.join(d, exe_name('ffmpeg'))):
+    dirs = [os.path.join(base, 'ffmpeg') for base in (ROOT, getattr(sys, '_MEIPASS', ROOT))]
+    if sys.platform == 'darwin':
+        # 从 Finder 启动时 PATH 不包含 Homebrew。优先整套使用包内工具。
+        found = shutil.which('ffmpeg')
+        if found:
+            dirs.append(os.path.dirname(found))
+        dirs += ['/usr/local/bin', '/opt/homebrew/bin']
+    for d in dirs:
+        if sys.platform == 'darwin' and os.name != 'nt':
+            if all(os.path.isfile(os.path.join(d, name)) and os.access(os.path.join(d, name), os.X_OK)
+                   for name in ('ffmpeg', 'ffprobe')):
+                return d
+        elif os.path.isfile(os.path.join(d, exe_name('ffmpeg'))):
             return d
     return None

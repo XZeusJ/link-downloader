@@ -464,6 +464,8 @@ class EngineTest(unittest.TestCase):
 
 # 没带上，但只在电脑上走得到的：哪个函数里 → 用到谁
 PC_ONLY = {
+    ('secure_store.protect', 'macos_secrets'),    # macOS 钥匙串，手机用 Keystore
+    ('secure_store.unprotect', 'macos_secrets'),
     ('danmaku._work_dir', 'render_files'),   # 手机自己烧录弹幕
     ('danmaku.burn', 'render_files'),
     ('danmaku.burn', 'ffmpeg_runner'),

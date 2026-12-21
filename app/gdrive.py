@@ -5,7 +5,7 @@
 
 - 登录：浏览器里授权一次（本机回环地址接收授权码，PKCE）。权限只申请 drive.file：
   软件只能看到、管理自己上传的文件和文件夹，碰不到云盘里的其它东西。
-  refresh token 用 Windows DPAPI 加密保存（只有当前 Windows 用户能解开）。
+  refresh token 由 secure_store 使用当前平台的密钥加密保存。
 - 文件夹：链接解析下载器 / 视频分区 / 平台 / 年-月；链接解析下载器 / 网盘分区 / 网盘名 / 年-月 / 分享里的目录。
 - 上传：断点续传（resumable upload），每块 16 MB；断网、关掉软件后下次从断点接着传。
   云盘同一文件夹里已有同名同大小的文件时直接跳过。
@@ -24,6 +24,7 @@ import os
 import re
 import secrets
 import stat
+import sys
 import threading
 import time
 import urllib.parse
@@ -171,6 +172,9 @@ def file_md5(path, cancelled=lambda: False):
 
 def to_recycle_bin(path):
     """移到回收站（可以恢复）；失败返回 False。"""
+    if sys.platform == 'darwin':
+        from PySide6.QtCore import QFile
+        return QFile(os.path.abspath(path)).moveToTrash()
     if os.name != 'nt':
         return False
 

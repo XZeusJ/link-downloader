@@ -1518,6 +1518,10 @@ class WindowTest(kit.Smoke):
     def test_title_bar(self):
         """右上角画出来的最小化、最大化按钮（关闭在 QuitTest 里点）"""
         bar = WIN.frameless.buttons
+        if sys.platform != 'win32':
+            self.assertIsNone(bar)
+            self.assertFalse(WIN.windowFlags() & Qt.FramelessWindowHint)
+            return
         for b in (bar.bmin, bar.bmax, bar.bclose):
             kit.hover(b)
             kit.look(b)
@@ -1715,7 +1719,7 @@ sys.argv = ['main.py']
         self.assertIn('saved for session', said)
         self.assertLess(said.index('saved for session'), said.index('session finished'))
 
-    @unittest.skipUnless(sys.platform == 'win32', 'Windows 进程退出')
+    @unittest.skipUnless(sys.platform in ('win32', 'darwin'), '桌面进程退出')
     def test_bounded_exit(self):
         said, _, _, end = self._probe('''
     import time
@@ -1725,7 +1729,7 @@ sys.argv = ['main.py']
         win._quit()
     QTimer.singleShot(350, end)
 ''')
-        self.assertLess(end - float(said.split('quit-time ')[1].splitlines()[0]), 10, said)
+        self.assertLess(end - float(said.split('quit-time ')[1].splitlines()[0]), 12 if sys.platform == 'darwin' else 10, said)
 
     def test_error_reports(self):
         said, log, files, _ = self._probe('''

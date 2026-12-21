@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .ui_kit import label as _label
+from .ui_kit import LOGIN_STORAGE, open_path, label as _label
 from . import APP_NAME, APP_VERSION, avatar, bilibili, core_update, hotkey, pan, theme, ui
 from .config import (
     BROWSERS, CODEC_PREFERENCES, COOKIE_MODES, DANMAKU_AREAS, DATA, FILENAME_TEMPLATES, PENDING, ROOT, SUB_LANG_MODES,
@@ -284,7 +284,8 @@ class SettingsPanel(ui.Overlay):
         seg = Segmented([('system', 'monitor', '跟随系统'), ('light', 'sun', '浅色'), ('dark', 'moon', '深色')],
                         self.s.theme)
         seg.changed.connect(self.win.apply_theme)
-        self._row(lay, '主题', '跟随 Windows 的浅色 / 深色设置，或固定一种', seg)
+        system = 'macOS' if sys.platform == 'darwin' else 'Windows'
+        self._row(lay, '主题', f'跟随 {system} 的浅色 / 深色设置，或固定一种', seg)
         self._row(lay, '深色时用纯黑（OLED）', '背景变成纯黑，OLED 屏上黑色部分不发光、更省电。已针对纯黑做了护眼处理：'
                   '文字不用纯白、滚动的内容放在深灰卡片上减少拖影、用细边框分层。看久了累眼可以关掉，用官方的深灰色',
                   self._toggle('dark_oled', on_change=self.win.apply_oled))
@@ -314,9 +315,12 @@ class SettingsPanel(ui.Overlay):
         nick.editingFinished.connect(set_nick)
         self._row(lay, '首页该怎么称呼你？', '显示在首页的问候语里，比如「晚上好，Moyer」；留空就只打招呼', nick)
         self._section(lay, '后台与快捷键')
-        self._row(lay, '关闭窗口时缩小到托盘', '下载在后台继续；右键托盘图标选「退出」才会真正退出', self._toggle('close_to_tray'))
+        if sys.platform == 'darwin':
+            self._row(lay, '关闭窗口后继续下载', '点击菜单栏图标可恢复窗口，按 ⌘Q 退出程序', self._toggle('close_to_tray'))
+        else:
+            self._row(lay, '关闭窗口时缩小到托盘', '下载在后台继续；右键托盘图标选「退出」才会真正退出', self._toggle('close_to_tray'))
         self.hotkey_edit = QLineEdit(self.s.hotkey)
-        self.hotkey_edit.setPlaceholderText('例如 Ctrl+Alt+D')
+        self.hotkey_edit.setPlaceholderText('例如 Ctrl+Option+D' if sys.platform == 'darwin' else '例如 Ctrl+Alt+D')
         self.hotkey_edit.setFixedWidth(180)
         self.hotkey_edit.editingFinished.connect(self._set_hotkey)
         self.hotkey_desc = self._row(lay, '全局快捷键', '在任何地方复制视频链接后按下，软件会弹出来并开始解析；留空 = 不使用',
@@ -337,11 +341,14 @@ class SettingsPanel(ui.Overlay):
                   self._font_combo('side_font_scale', self._SCALES, 200))
         self._section(lay, '字体')
         fams = sorted(QFontDatabase.families())
+        if sys.platform == 'darwin':
+            fams = [f for f in fams if not f.startswith('.') and QFontDatabase.isSmoothlyScalable(f)]
         cjk = [f for f in fams if QFontDatabase.WritingSystem.SimplifiedChinese in QFontDatabase.writingSystems(f)]
         latin = [f for f in fams if not f.startswith('@')]
         self._row(lay, '英文字体', '界面里的英文和数字用这个字体；中文不受影响。可以选电脑上已经安装的任何字体',
                   self._font_combo('font_latin', [('', '默认（VDSans，开源）')] + [(f, f) for f in latin], 260))
-        self._row(lay, '中文字体', '界面里的中文用这个字体', self._font_combo('font_cjk', [('', '默认（微软雅黑）')] +
+        default_cjk = '默认（苹方）' if sys.platform == 'darwin' else '默认（微软雅黑）'
+        self._row(lay, '中文字体', '界面里的中文用这个字体', self._font_combo('font_cjk', [('', default_cjk)] +
                                                                 [(f, f) for f in cjk if f != theme.DEFAULT_SANS], 260))
         self._row(lay, '标题字体', '首页问候语、页面标题等用的衬线字体（英文部分）',
                   self._font_combo('font_serif', [('', '默认（VDSerif，开源）')] + [(f, f) for f in latin], 260))
@@ -419,8 +426,9 @@ class SettingsPanel(ui.Overlay):
         text = self.hotkey_edit.text().strip()
         ok = not text or hotkey.parse(text) is not None
         # 格式不对是错误，一直显示；平时的那句是说明
-        self.hotkey_desc.set_status('' if ok else '格式不对：需要 Ctrl / Alt / Win + 字母、数字或 F1~F12，例如 Ctrl+Alt+D',
-                                    error=not ok)
+        msg = ('请用 Control / Option / Cmd 搭配字母、数字或 F1~F12，例如 Ctrl+Option+D'
+               if sys.platform == 'darwin' else '格式不对：需要 Ctrl / Alt / Win + 字母、数字或 F1~F12，例如 Ctrl+Alt+D')
+        self.hotkey_desc.set_status('' if ok else msg, error=not ok)
         if ok and text != self.s.hotkey:
             self.s.hotkey = text
             self.win.setting_changed('hotkey')
@@ -456,7 +464,8 @@ class SettingsPanel(ui.Overlay):
                   self._toggle('douyin_live'))
         self._row(lay, '同时保存封面', '下载视频时另存一张与视频同名的 JPG（也可以在输入框下方的「封面」开关切换）',
                   self._toggle('save_cover'))
-        self._row(lay, '把封面写进视频文件', '资源管理器缩略图、播放器里直接显示封面', self._toggle('embed_cover'))
+        tip = '在支持封面的播放器中显示缩略图' if sys.platform == 'darwin' else '资源管理器缩略图、播放器里直接显示封面'
+        self._row(lay, '把封面写进视频文件', tip, self._toggle('embed_cover'))
         self._section(lay, '网盘下载')
         self.pan_spins = {}
         self._row(lay, '同时下载的文件数', '网盘分享里的文件同时下载几个', self._pan_spin('maxConcurrent', 1, 20))
@@ -803,7 +812,7 @@ class SettingsPanel(ui.Overlay):
             want = [(again, 'primary' if gone else '', self._pan_login), ('退出登录', 'danger', self._pan_logout)]
         else:
             desc.set_tip(a.get('note') or '')
-            desc.set_status('未登录。登录信息加密保存在本机（只有当前 Windows 用户能解开）')
+            desc.set_status('未登录。' + LOGIN_STORAGE)
             want = [('登录' if web else '扫码登录', 'primary', self._pan_login)]
         desc.show()
         have = [box.itemAt(i).widget() for i in range(box.count())]
@@ -858,7 +867,7 @@ class SettingsPanel(ui.Overlay):
             box.addWidget(_btn('退出登录', self.win.tg_logout, 'danger'))
         else:
             desc.set_tip('解析 Telegram 频道、群组里的视频和音频要先登录（公开频道也要）。可以扫码，也可以用手机号 + 验证码')
-            desc.set_status('未登录。登录信息加密保存在本机（只有当前 Windows 用户能解开）' +
+            desc.set_status('未登录。' + LOGIN_STORAGE +
                             ('' if st.get('hasApi', True) else '；这个版本需要先填 API 凭据（登录窗口里有说明）'))
             box.addWidget(_btn('登录', lambda: self.win.tg_login(), 'primary'))
         desc.show()
@@ -892,7 +901,7 @@ class SettingsPanel(ui.Overlay):
     def _open_cookie_dir(self):
         from . import core
         os.makedirs(core.COOKIE_DIR, exist_ok=True)
-        os.startfile(core.COOKIE_DIR)
+        open_path(core.COOKIE_DIR)
 
     def _sync_cookie_widgets(self):
         mode = self.cookie_mode.currentData()
@@ -1070,7 +1079,8 @@ class SettingsPanel(ui.Overlay):
         self._section(lay, '上传')
         self._row(lay, '怎么上传', '打开输入框下方的「云盘」开关，之后的下载完成后会自动上传；\n'
                   '已经下好的视频、网盘文件，右键选「上传到谷歌云盘」。进度显示在对应的下载任务上。')
-        self._row(lay, '上传后保留本地文件', '关闭后，上传成功的文件会移到回收站（可以从回收站恢复）',
+        trash = '废纸篓' if sys.platform == 'darwin' else '回收站'
+        self._row(lay, '上传后保留本地文件', f'关闭后，上传成功的文件会移到{trash}（可以从{trash}恢复）',
                   self._toggle('cloud_keep_local'), tip=False)
         self._row(lay, '云盘里的位置', '链接解析下载器 / 视频分区 / 平台 / 年-月\n'
                   '链接解析下载器 / 网盘分区 / 网盘名 / 年-月\n认不出来源平台的网站放在「其他网站」',
@@ -1187,7 +1197,7 @@ class SettingsPanel(ui.Overlay):
                 folder = os.path.join(getattr(sys, '_MEIPASS', ROOT), 'notices')
                 try:
                     texts = []
-                    for name in ('windows', 'common'):
+                    for name in ('macos' if sys.platform == 'darwin' else 'windows', 'common'):
                         with open(os.path.join(folder, name + '.txt'), encoding='utf-8') as f:
                             texts.append(f.read())
                     reader.setPlainText('\n\n'.join(texts))
@@ -1205,14 +1215,15 @@ class SettingsPanel(ui.Overlay):
         self._row(lay, '新手帮助', '每个功能怎么用、常见问题', _btn('打开', lambda: self.show_page('help')))
         self._section(lay, '软件更新')
         self.app_check_btn = _btn('检查更新', self._check_app)
-        self.app_update_row = self._row(lay, f'当前版本 {APP_VERSION}', '新版本发布在 GitHub。用安装包装的可以在软件里直接下载并安装；'
-                                        '免安装版下载新的压缩包，解压成一个新的文件夹来用。设置和历史记录都会保留',
-                                        self.app_check_btn)
+        update_tip = ('仅检查此分支发布的 Intel Mac 版本。更新时退出应用再替换，设置和历史记录都会保留。'
+                      if sys.platform == 'darwin' else '新版本发布在 GitHub。用安装包装的可以在软件里直接下载并安装；'
+                      '免安装版下载新的压缩包，解压成一个新的文件夹来用。设置和历史记录都会保留')
+        self.app_update_row = self._row(lay, f'当前版本 {APP_VERSION}', update_tip, self.app_check_btn)
         self._row(lay, '启动时检查软件新版本', '有新版本时在侧边栏左下角提示，可以选择跳过某个版本', self._toggle('check_app_update'))
         self._section(lay, '数据')
         box = QHBoxLayout()
         box.setSpacing(6)
-        box.addWidget(_btn('打开', lambda: os.startfile(DATA)))
+        box.addWidget(_btn('打开', lambda: open_path(DATA)))
         box.addWidget(_btn('导入旧版数据…', self._import_legacy))
         self._row(lay, '数据文件夹', '设置、历史记录、登录信息、头像和日志都在这里，卸载或升级软件不会丢：', box, status=DATA)
         lay.addSpacing(18)
@@ -1220,7 +1231,7 @@ class SettingsPanel(ui.Overlay):
         h.setSpacing(8)
         from .gui import GITHUB_URL
         h.addWidget(_btn('GitHub 项目主页', lambda: QDesktopServices.openUrl(QUrl(GITHUB_URL)), 'primary'))
-        h.addWidget(_btn('打开程序文件夹', lambda: os.startfile(ROOT)))
+        h.addWidget(_btn('打开程序文件夹', lambda: open_path(ROOT)))
         h.addStretch(1)
         lay.addLayout(h)
 
@@ -1237,7 +1248,7 @@ class SettingsPanel(ui.Overlay):
 
         def work():
             try:
-                self._sig.app_done.emit(app_update.check('windows', proxy=proxy), '')
+                self._sig.app_done.emit(app_update.check(app_update.DESKTOP, proxy=proxy), '')
             except Exception as e:  # noqa: BLE001
                 self._sig.app_done.emit(None, str(e))
         threading.Thread(target=work, daemon=True).start()

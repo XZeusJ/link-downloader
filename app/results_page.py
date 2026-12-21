@@ -18,7 +18,7 @@ from .tg_ui import is_tg_url
 from .ui import Card, Chip, Combo, Composer, IconButton, PlatformTag, SelectButton, Spark
 from .widgets import CoverDialog, CoverView, ElidedLabel, save_cover_bytes
 from .fmt import fmt_duration, fmt_ago
-from .ui_kit import COLUMN, set_btn_icon, button, label, restyle, clear_widget, centered, scroll_area
+from .ui_kit import open_path, COLUMN, set_btn_icon, button, label, restyle, clear_widget, centered, scroll_area
 from .result_card import will_burn, danmaku_tag, danmaku_chip_tip, ResultRow, ResultCard
 
 
@@ -1194,7 +1194,7 @@ class ResultsPage:
                         f'{when} 下载的：{os.path.basename(recs[0]["filepath"])}',
                         (('取消', None, ''), ('重新下载', 'again', ''), ('打开已有文件', 'open', 'primary')), width=520)
         if choice == 'open':
-            os.startfile(recs[0]['filepath'])
+            open_path(recs[0]['filepath'])
         return True if choice == 'again' else None
 
     def _download_section(self, token):

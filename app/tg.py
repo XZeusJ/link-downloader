@@ -54,7 +54,7 @@ def peer_label(kind, username=''):
 
 
 def system_proxy():
-    """Windows「设置 → 网络 → 代理」里设置的代理（Clash、v2rayN 的「系统代理」模式就是这个）。"""
+    """读取操作系统的网络代理设置。"""
     try:
         px = urllib.request.getproxies()
     except Exception:  # noqa: BLE001

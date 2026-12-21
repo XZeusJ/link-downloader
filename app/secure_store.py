@@ -2,6 +2,7 @@
 
 B站登录、网站 Cookie 这类能直接当成账号用的东西不落明文：
 - Windows：用系统的 DPAPI 加密，只有当前 Windows 用户能解开（和谷歌云盘令牌、网盘账号同一种做法）。
+- macOS：使用登录钥匙串和 AES-GCM。钥匙串不可用时写入失败，保留原文件。
 - 安卓：android_bridge 启动时用 set_backend() 装上 Kotlin 端的加解密（密钥在 Android Keystore 里，导不出来）。
 文件格式：4 字节标记 + 密文。读出来只放在内存里，不写临时文件。
 """
@@ -9,6 +10,7 @@ import ctypes
 import http.cookiejar
 import json
 import os
+import sys
 import threading
 
 from . import fsutil
@@ -48,13 +50,16 @@ def dpapi(data, protect):
 
 
 def available():
-    """这台设备能不能真的加密（安卓装了 Keystore 后端，或者是 Windows）"""
-    return bool(_backend) or os.name == 'nt'
+    """当前平台有没有加密后端。"""
+    return bool(_backend) or os.name == 'nt' or sys.platform == 'darwin'
 
 
 def protect(data):
     if _backend:
         return MAGIC + _backend[0](data)
+    if sys.platform == 'darwin':
+        from . import macos_secrets
+        return MAGIC + macos_secrets.encrypt(data)
     if os.name == 'nt':
         return MAGIC + dpapi(data, True)
     return MAGIC_PLAIN + data
@@ -68,6 +73,9 @@ def unprotect(blob):
         raise ValueError('不是加密的登录信息文件')
     if _backend:
         return _backend[1](body)
+    if sys.platform == 'darwin':
+        from . import macos_secrets
+        return macos_secrets.decrypt(body)
     if os.name == 'nt':
         return dpapi(body, False)
     raise OSError('这台设备解不开这个文件')

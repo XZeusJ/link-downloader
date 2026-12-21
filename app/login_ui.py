@@ -1,6 +1,7 @@
 """网站登录的界面：用普通的浏览器窗口打开网站的登录页，用户登录好后关掉窗口（或者点「完成」），
 软件读出 Cookie 加密保存。浏览器相关的操作都在后台线程里做，界面不等它。"""
 import threading
+import sys
 
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtWidgets import QLabel
@@ -108,7 +109,8 @@ class LoginDialog(ui.Dialog):
         if error:
             self._say(f'浏览器没有打开：{error}')
             return
-        self._say('等待登录…（登录好以后关掉浏览器窗口，或者点「完成」）')
+        self._say('登录后请回到这里点「完成」，仅关闭 Mac 浏览器窗口可能仍在后台运行。'
+                  if sys.platform == 'darwin' else '等待登录…（登录好以后关掉浏览器窗口，或者点「完成」）')
         self.done_btn.setEnabled(True)
         QTimer.singleShot(4000, self._timer.start)  # 浏览器刚启动时进程还在交接，等一下再开始看它在不在
 

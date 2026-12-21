@@ -171,10 +171,10 @@ class UpdateMixin:
         self._app_checked = time.time()
 
         def work():
-            if clean:
+            if clean and app_update.DESKTOP == 'windows':
                 update_ui.clean_downloads()
             try:
-                rel = app_update.check('windows', proxy=proxy)
+                rel = app_update.check(app_update.DESKTOP, proxy=proxy)
             except Exception as e:  # noqa: BLE001
                 self.bridge.log.emit('info', f'检查软件新版本失败：{e}')
                 return

@@ -19,6 +19,7 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import nullcontext
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
@@ -190,14 +191,25 @@ class Engine(QObject):
             self._fail(f'找不到网盘解析组件：{exe}')
             return
         try:
-            migrate_pandl_accounts()
+            if sys.platform != 'darwin':
+                migrate_pandl_accounts()
             os.makedirs(DATA_DIR, exist_ok=True)
             added = extra_env() if extra_env else None
             env = {**os.environ, **added} if added else None
-            self.proc = subprocess.Popen(
-                [exe, '-data', DATA_DIR, '-download', download_dir, '-app-version', APP_VERSION],
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
-                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            key_fd = nullcontext()
+            if sys.platform == 'darwin':
+                from .macos_secrets import engine_key_fd
+                key_fd = engine_key_fd()
+            with key_fd as fd:
+                kwargs = {}
+                if fd is not None:
+                    env = dict(env or os.environ, PAN_ENGINE_KEY_FD=str(fd))
+                    env.pop('PAN_ENGINE_KEY', None)
+                    kwargs['pass_fds'] = (fd,)
+                self.proc = subprocess.Popen(
+                    [exe, '-data', DATA_DIR, '-download', download_dir, '-app-version', APP_VERSION],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env,
+                    creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0), **kwargs)
         except OSError as e:
             self._fail(f'网盘解析组件启动失败：{e}')
             return

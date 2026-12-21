@@ -23,6 +23,7 @@ import json
 import os
 import re
 import ssl
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -30,6 +31,8 @@ import urllib.request
 from . import APP_VERSION, fsutil
 
 REPO = 'MoyerZhang-Claude/link-downloader'
+MAC_REPO = 'XZeusJ/link-downloader'
+DESKTOP = 'macos' if sys.platform == 'darwin' else 'windows'
 RELEASES_PAGE = f'https://github.com/{REPO}/releases/latest'
 # 下载镜像：发布正式版时 GitHub 会自动把安装包同步过去（.github/workflows/r2-release.yml），文件名一样。
 # 只有完整的文件地址能打开；刚发布的几分钟里可能还没有新版本
@@ -37,10 +40,12 @@ MIRROR = 'https://dl.moyerzhang.com/'
 _API = f'https://api.github.com/repos/{REPO}/releases/latest'
 
 _ASSET = {
+    'macos': re.compile(r'^LinkDownloader-(\d+(?:\.\d+)*)-macos-x86_64\.(?:zip|dmg)$'),
     'windows': re.compile(r'^LinkDownloader-(\d+(?:\.\d+)*)-windows(?:-setup\.exe|\.zip)$'),
     'android': re.compile(r'^LinkDownloader-(\d+(?:\.\d+)*)-android\.apk$'),
 }
-_PLATFORM_TAGS = {'windows': ('电脑版', 'Windows', 'PC', '桌面版'), 'android': ('安卓版', 'Android', '手机版')}
+_PLATFORM_TAGS = {'windows': ('电脑版', 'Windows', 'PC', '桌面版'), 'android': ('安卓版', 'Android', '手机版'),
+                  'macos': ('macOS', 'Mac', 'Mac 版')}
 GROUPS = ('新功能', '改进', '修复')
 
 
@@ -131,11 +136,12 @@ def parse_release(data, platform, current=APP_VERSION):
     body = data.get('body') or ''
     zip_name = f'LinkDownloader-{best}-windows.zip'
     zip_digest = digests.get(zip_name, '') if platform == 'windows' else ''
-    return {'version': best, 'page': data.get('html_url') or RELEASES_PAGE,
+    page = f'https://github.com/{MAC_REPO}/releases' if platform == 'macos' else RELEASES_PAGE
+    return {'version': best, 'page': data.get('html_url') or page,
             'download': asset.get('browser_download_url') or '', 'notes': body[:4000],
             'sections': parse_notes(body, platform), 'published': data.get('published_at') or '',
             'size': int(asset.get('size') or 0), 'digest': sha256(digest),
-            'name': asset['name'], 'mirror': MIRROR + asset['name'],
+            'name': asset['name'], 'mirror': '' if platform == 'macos' else MIRROR + asset['name'],
             'zip_digest': sha256(zip_digest),
             'mirror_zip': MIRROR + zip_name if platform == 'windows' and zip_name in digests else ''}
 
@@ -149,10 +155,16 @@ def _opener(proxy=''):
 
 def check(platform, current=APP_VERSION, timeout=10, proxy=''):
     """联网检查。有新版返回 dict（见 parse_release），没有返回 None；网络错误会抛异常，调用方自己决定要不要提示。"""
-    req = urllib.request.Request(_API, headers={'User-Agent': 'LinkDownloader-update-check',
-                                                'Accept': 'application/vnd.github+json'})
-    with _opener(proxy).open(req, timeout=timeout) as r:
-        data = json.load(r)
+    api = f'https://api.github.com/repos/{MAC_REPO}/releases/latest' if platform == 'macos' else _API
+    req = urllib.request.Request(api, headers={'User-Agent': 'LinkDownloader-update-check',
+                                              'Accept': 'application/vnd.github+json'})
+    try:
+        with _opener(proxy).open(req, timeout=timeout) as r:
+            data = json.load(r)
+    except urllib.error.HTTPError as e:
+        if platform == 'macos' and e.code == 404:  # Fork 暂未发布第一个正式版本
+            return None
+        raise
     return parse_release(data, platform, current)
 
 

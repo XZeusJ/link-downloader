@@ -137,7 +137,10 @@ class ExeSuffixTest(unittest.TestCase):
                 d = tempfile.mkdtemp(dir=_TMP)
                 ff_dir = os.path.join(d, 'ffmpeg')
                 os.makedirs(ff_dir)
-                open(os.path.join(ff_dir, 'ffmpeg' + suffix), 'wb').close()
+                for program in ('ffmpeg', 'ffprobe'):
+                    path = os.path.join(ff_dir, program + suffix)
+                    open(path, 'wb').close()
+                    os.chmod(path, 0o755)
                 with mock.patch.object(os, 'name', os_name), mock.patch.object(config, 'ROOT', d):
                     self.assertEqual(config.exe_name('ffmpeg'), 'ffmpeg' + suffix)
                     self.assertEqual(config.exe_name('ffprobe'), 'ffprobe' + suffix)

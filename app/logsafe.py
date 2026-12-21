@@ -4,7 +4,7 @@
 日志页的「复制全部」又是专门让用户发给别人反馈问题用的。所以写之前：
 - 常见的签名 / 令牌 / 登录 Cookie 的值换成 ***（参数名留着，方便看是哪一类地址）；
 - 请求头里的 Cookie、Authorization 整行打码；
-- 用户文件夹（C:\\Users\\名字）换成 %USERPROFILE%，不暴露 Windows 用户名。
+- Windows 与 macOS 用户文件夹分别换成 %USERPROFILE% 和 ~。
 """
 import faulthandler
 import logging

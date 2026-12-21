@@ -1,6 +1,7 @@
 """新手帮助（设置 →「新手帮助」）和第一次打开时的引导。文字都在 help_guide.py（和手机版、使用文档/新手帮助.md 共用）。"""
 import html
 import re
+import sys
 
 from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QFont, QGuiApplication, QPainter
@@ -10,7 +11,7 @@ from .ui_kit import wrapped_label as _label
 from . import help_guide, icons, ui
 from .theme import c
 
-PLATFORM = 'pc'
+PLATFORM = 'mac' if sys.platform == 'darwin' else 'pc'
 
 
 def rich(text):

@@ -4,7 +4,8 @@ import subprocess
 import sys
 import weakref
 import shiboken6
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize, Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 from . import icons, ui
 from .config import ROOT
@@ -12,13 +13,28 @@ from .theme import c
 
 
 COLUMN = 860        # 中间内容列的最大宽度
+LOGIN_STORAGE = ('登录信息加密保存在本机，密钥由 macOS 钥匙串保管' if sys.platform == 'darwin'
+                 else '登录信息加密保存在本机（只有当前 Windows 用户能解开）')
+
+
+def open_path(path):
+    """用默认应用打开本地文件或目录。路径里的 #、空格和中文均按文件名处理。"""
+    if os.name == 'nt':
+        os.startfile(path)
+    else:
+        return QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.abspath(path)))
 
 
 def reveal_in_explorer(path):
     if path and os.path.exists(path):
-        subprocess.Popen(['explorer', '/select,', os.path.normpath(path)])
+        if sys.platform == 'darwin':
+            subprocess.Popen(['/usr/bin/open', '-R', os.path.abspath(path)])
+        elif os.name == 'nt':
+            subprocess.Popen(['explorer', '/select,', os.path.normpath(path)])
+        else:
+            open_path(os.path.dirname(path))
     elif path and os.path.isdir(os.path.dirname(path)):
-        os.startfile(os.path.dirname(path))
+        open_path(os.path.dirname(path))
 
 
 def app_icon_path():

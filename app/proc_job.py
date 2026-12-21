@@ -150,6 +150,12 @@ def stay_awake():
     自己睡着（屏幕照常会关）；没有数据在传了就不再叫，该睡还是会睡。"""
     if os.name == 'nt':
         ctypes.windll.kernel32.SetThreadExecutionState(1)        # ES_SYSTEM_REQUIRED
+    elif sys.platform == 'darwin':
+        from .macos_ui import prevent_idle_sleep
+        try:
+            prevent_idle_sleep()
+        except (OSError, AttributeError) as exc:
+            logging.getLogger(__name__).info('无法延迟自动睡眠：%s', exc)
 
 
 @contextmanager

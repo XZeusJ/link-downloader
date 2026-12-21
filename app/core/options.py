@@ -2,6 +2,7 @@
 import os
 import re
 import shutil
+import sys
 import time
 from .. import runtime_update, core
 from ..config import ROOT, exe_name, ffmpeg_dir
@@ -62,14 +63,15 @@ def _find_js_runtimes(verify=True):
     verify=False：只看有没有，不核对 deno.exe 的哈希（界面线程里显示状态用，核对要读 100 多 MB）。"""
     runtimes = {}
     deno = None
-    if runtime_update.supported():
+    if runtime_update.supported() and not runtime_update.prefer_bundled():
         deno = runtime_update.deno_path() if verify else (os.path.isfile(runtime_update.DENO) and runtime_update.DENO)
     if deno:
         runtimes['deno'] = {'path': deno}
     for name in ('deno', 'node', 'bun'):
         if name in runtimes:
             continue
-        bundled = os.path.join(ROOT, 'runtime', exe_name(name))
+        bundled = os.path.join(getattr(sys, '_MEIPASS', ROOT) if sys.platform == 'darwin' else ROOT,
+                               'runtime', exe_name(name))
         if os.path.isfile(bundled):
             runtimes[name] = {'path': bundled}
         elif shutil.which(name):

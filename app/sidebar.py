@@ -11,7 +11,7 @@ from .titlebar import TITLE_H
 from .ui import IconButton, NavItem, Spark, sync_layout
 from .widgets import ElidedLabel
 from .fmt import fmt_ago
-from .ui_kit import label, clear_widget, scroll_area
+from .ui_kit import open_path, label, clear_widget, scroll_area
 from .sidebar_widgets import AccountButton
 
 
@@ -55,7 +55,8 @@ class SidebarMixin:
         self.nav_new.clicked.connect(self._new_parse)
         self.nav_search = NavItem('搜索', 'search')       # 和 Claude 一样放在「新建」下面
         self.nav_search.setCheckable(False)
-        self.nav_search.setToolTip('搜索下载记录和分区（Ctrl+K）')
+        shortcut = QKeySequence('Ctrl+K').toString(QKeySequence.NativeText)
+        self.nav_search.setToolTip(f'搜索下载记录和分区（{shortcut}）')
         self.nav_search.clicked.connect(self._open_search)
         self.nav_tasks = NavItem('下载', 'download')
         self.nav_tasks.clicked.connect(lambda: self._go('tasks'))
@@ -303,7 +304,7 @@ class SidebarMixin:
 
     def _open_recent(self, h):
         if h['filepath'] and os.path.exists(h['filepath']):
-            os.startfile(h['filepath'])
+            open_path(h['filepath'])
         else:
             self.notify('文件已被移动或删除，可以右键「重新解析」再下载一次', 'error')
 

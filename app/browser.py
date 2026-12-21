@@ -16,6 +16,7 @@ import logging
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 
@@ -28,6 +29,7 @@ _KNOWN = (('Edge', 'msedge.exe', r'Microsoft\Edge\Application\msedge.exe'),
           ('Chrome', 'chrome.exe', r'Google\Chrome\Application\chrome.exe'),
           ('Brave', 'brave.exe', r'BraveSoftware\Brave-Browser\Application\brave.exe'))
 NAMES = tuple(k[0] for k in _KNOWN)
+_MAC_APPS = {'Edge': 'Microsoft Edge', 'Chrome': 'Google Chrome', 'Brave': 'Brave Browser'}
 NOT_FOUND = '没有找到 Edge、Chrome 或 Brave 浏览器'
 
 
@@ -63,6 +65,15 @@ def prefer(name):
 
 def installed():
     """电脑上装了哪些：[(名字, 路径)]，优先的在前面。"""
+    if sys.platform == 'darwin':
+        found = []
+        for name, bundle in _MAC_APPS.items():
+            for root in ('/Applications', os.path.expanduser('~/Applications')):
+                path = os.path.join(root, bundle + '.app', 'Contents', 'MacOS', bundle)
+                if os.path.isfile(path) and os.access(path, os.X_OK):
+                    found.append((name, path))
+                    break
+        return found
     env = os.environ.get
     roots = [env('ProgramFiles(x86)'), env('ProgramFiles'), env('LOCALAPPDATA')]
     out = []
@@ -85,7 +96,7 @@ def find_browser(name=''):
 
 
 def available():
-    return os.name == 'nt' and bool(find_browser()[0])
+    return (os.name == 'nt' or sys.platform == 'darwin') and bool(find_browser()[0])
 
 
 def owner():
@@ -299,7 +310,9 @@ class Browser:
             self.cdp.close()
         except AttributeError:
             pass
-        if self.proc.poll() is None:
+        if sys.platform == 'darwin':
+            _stop_mac_browser(self.proc, 1)
+        elif self.proc.poll() is None:
             # 浏览器是多进程的：连它启动的子进程一起结束
             _kill_pid(self.proc.pid, force=True)
         try:
@@ -314,6 +327,21 @@ class Browser:
 # 这样打开的浏览器会锁住自己的 Cookie 数据库，开着的时候读不了：等用户登录好、关掉窗口（或者点「完成」由软件替他关），
 # 再像平时刷新登录那样在后台无界面地启动一下、通过调试端口读出 Cookie（那时没有网页要打开，不影响登录）。
 _NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
+_plain_proc = None
+
+
+def _stop_mac_browser(proc, timeout):
+    """只关闭由本应用创建的独立浏览器，不按名称查找或退出用户自己的浏览器。"""
+    if proc is None or proc.poll() is not None:
+        return
+    try:
+        proc.terminate()
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(timeout=3)
+    except ProcessLookupError:
+        pass
 
 
 def _kill_pid(pid, force=False):
@@ -325,6 +353,9 @@ def _kill_pid(pid, force=False):
 def profile_processes():
     """用我们的配置目录（profile_dir，几个浏览器的开头都一样）运行着的浏览器进程：[(进程号, 是不是主进程)]。
     后台打开网页用的（webpage.py，browser-page-…）不算：它没有窗口，自己会关。"""
+    if sys.platform == 'darwin':
+        proc = _plain_proc
+        return [(proc.pid, True)] if proc and proc.poll() is None else []
     needle = PROFILE_DIR.replace("'", "''")
     names = ' OR '.join(f"Name='{k[1]}'" for k in _KNOWN)
     ps = (f"Get-CimInstance Win32_Process -Filter \"{names}\" | "
@@ -346,15 +377,18 @@ def profile_processes():
 
 def open_plain(url, name=''):
     """用普通方式（没有调试端口、没有自动化标记）在软件自己的配置里打开一个浏览器窗口。"""
+    global _plain_proc
     exe, name = find_browser(name)
     if not exe:
         raise BrowserError(NOT_FOUND)
     close_window()                      # 一个配置目录同一时间只能有一个浏览器：先关掉嗅探 / 刷新开着的
     if profile_processes():
         close_plain()
-    subprocess.Popen([exe, f'--user-data-dir={_make_profile(name)}', '--no-first-run', '--no-default-browser-check',
-                      '--disable-background-mode', url],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = subprocess.Popen([exe, f'--user-data-dir={_make_profile(name)}', '--no-first-run', '--no-default-browser-check',
+                             '--disable-background-mode', url],
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if sys.platform == 'darwin':
+        _plain_proc = proc
 
 
 def plain_open():
@@ -364,6 +398,11 @@ def plain_open():
 
 def close_plain(timeout=10):
     """关掉登录用的浏览器：先像点窗口的 × 一样正常关闭（这样 Cookie 会写回磁盘），关不掉再强制结束。"""
+    global _plain_proc
+    if sys.platform == 'darwin':
+        proc, _plain_proc = _plain_proc, None
+        _stop_mac_browser(proc, timeout)
+        return
     procs = profile_processes()
     for pid, main in procs:
         if main:
@@ -450,5 +489,5 @@ def shutdown(plain=False):
         except Exception as fallback:  # noqa: BLE001
             logging.getLogger(__name__).info('退出时关闭内置浏览器失败：%s', type(fallback).__name__)
             b.kill()
-    if plain:
+    if plain or sys.platform == 'darwin':
         close_plain(timeout=4)

@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+import sys
 import tempfile
 import types
 import unittest
@@ -945,9 +946,9 @@ class HelpGuideTest(unittest.TestCase):
         for entries in (help_guide.TOUR, help_guide.USAGE, help_guide.FAQ):
             for e in entries:
                 self.assertTrue(e.get('t'), e)
-                self.assertTrue(e.get('both') or e.get('pc') or e.get('phone'), e['t'])
+                self.assertTrue(e.get('both') or e.get('pc') or e.get('mac') or e.get('phone'), e['t'])
                 self.assertFalse(e.get('both') and (e.get('pc') or e.get('phone')), f'{e["t"]}：both 和 pc/phone 只能二选一')
-        for platform in ('pc', 'phone'):
+        for platform in ('pc', 'mac', 'phone'):
             self.assertEqual(len(help_guide.items(help_guide.TOUR, platform)), 4)
             self.assertGreater(len(help_guide.items(help_guide.USAGE, platform)), 10)
             self.assertGreater(len(help_guide.items(help_guide.FAQ, platform)), 10)
@@ -966,7 +967,7 @@ class HelpGuideTest(unittest.TestCase):
                          (e.Why('YouTube 拦住了当前的网络', 'x', e.LOGIN, 'youtube.com'), help_guide.YT_BOT), (e.Why('解析视频号', 'x', e.LOGIN, 'tencent.com'), help_guide.CHANNELS),
                          (e.Why('要登录 B站 才能看', 'x', e.LOGIN, 'bilibili.com'), help_guide.BILI), (e.Why('加了密', 'x', dead=True), '')):
             self.assertEqual(w.help, title, w)
-            for platform in ('pc', 'phone'):
+            for platform in ('pc', 'mac', 'phone'):
                 self.assertTrue(not title or help_guide.find(title, platform), (title, platform))
         for entry in help_guide.TOUR + help_guide.USAGE + help_guide.FAQ:
             self.assertNotRegex(entry.get('phone') or '', '网络与登录|左下角头像菜单', entry['t'])
@@ -1166,8 +1167,9 @@ class NeutralHooksTest(unittest.TestCase):
 
     def test_danmaku_default_font(self):
         from app import danmaku
-        self.assertEqual(danmaku.DEFAULT_FONT, 'Microsoft YaHei')
-        self.assertIn('Style: Danmaku,Microsoft YaHei,', danmaku.to_ass([]))
+        font = 'PingFang SC' if sys.platform == 'darwin' else 'Microsoft YaHei'
+        self.assertEqual(danmaku.DEFAULT_FONT, font)
+        self.assertIn(f'Style: Danmaku,{font},', danmaku.to_ass([]))
         with patch.object(danmaku, 'DEFAULT_FONT', 'CustomCJK'):
             self.assertIn('Style: Danmaku,CustomCJK,', danmaku.to_ass([]))
             self.assertIn('Style: Danmaku,ExplicitFont,', danmaku.to_ass([], font='ExplicitFont'))
@@ -1178,8 +1180,8 @@ class NeutralHooksTest(unittest.TestCase):
         from PySide6.QtWidgets import QApplication
         from app import theme
         QApplication.instance() or QApplication([])
-        self.assertEqual(theme.DEFAULT_SANS, 'Microsoft YaHei UI')
-        self.assertEqual(theme.MONO, 'Consolas')
+        self.assertEqual(theme.DEFAULT_SANS, 'PingFang SC' if sys.platform == 'darwin' else 'Microsoft YaHei UI')
+        self.assertEqual(theme.MONO, 'Menlo' if sys.platform == 'darwin' else 'Consolas')
         with patch.object(theme, 'MONO', 'TestMono'), patch.object(theme, 'SANS', 'TestSans'):
             self.assertIn('font-family: TestMono, "TestSans";', theme.stylesheet())
 
@@ -1195,6 +1197,11 @@ class NeutralHooksTest(unittest.TestCase):
 
         def fake_popen(cmd, **kw):
             seen_envs.append(kw.get('env'))
+            if sys.platform == 'darwin':
+                fd = int(kw['env']['PAN_ENGINE_KEY_FD'])
+                self.assertEqual(kw['pass_fds'], (fd,))
+                self.assertEqual(len(os.read(fd, 33)), 32)
+                self.assertNotIn('PAN_ENGINE_KEY', kw['env'])
             raise OSError('stop after capturing env')
 
         eng = pan.Engine()
@@ -1206,7 +1213,10 @@ class NeutralHooksTest(unittest.TestCase):
             with patch.object(pan, 'extra_env', lambda: {'PAN_TEST_HOOK': '1'}):
                 eng.start(_TMP)
         self.assertEqual(len(seen_envs), 2)
-        self.assertIsNone(seen_envs[0])
+        if sys.platform == 'darwin':
+            self.assertNotIn('PAN_TEST_HOOK', seen_envs[0])
+        else:
+            self.assertIsNone(seen_envs[0])
         self.assertEqual(seen_envs[1]['PAN_TEST_HOOK'], '1')
 
     def test_browser_kill_pid_helper(self):
@@ -1233,6 +1243,16 @@ class NeutralHooksTest(unittest.TestCase):
         b._port_file = os.path.join(_TMP, 'nonexistent_port_file')
         with patch.object(browser, '_kill_pid', lambda pid, force=False: killed.append((pid, force))):
             b.kill()
+        if sys.platform == 'darwin':
+            self.assertEqual(killed, [])
+            b.proc.terminate.assert_called_once_with()
+            b.proc.wait.assert_called_once_with(timeout=1)
+            with patch.object(browser, '_plain_proc', b.proc):
+                self.assertEqual(browser.profile_processes(), [(789, True)])
+                browser.close_plain(timeout=2)
+                self.assertEqual(browser.profile_processes(), [])
+                b.proc.wait.assert_called_with(timeout=2)
+            return
         self.assertEqual(killed, [(789, True)])
 
         killed.clear()

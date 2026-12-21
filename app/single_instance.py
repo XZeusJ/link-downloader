@@ -1,4 +1,4 @@
-"""Windows 单实例锁及唤醒通知；进程退出后由系统自动释放。"""
+"""桌面单实例锁及唤醒通知。进程退出后由系统自动释放。"""
 import ctypes
 import hashlib
 import os
@@ -29,7 +29,11 @@ class SingleInstance:
     def __init__(self, name=None):
         name = name or default_name()
         self._mutex = self._event = None
+        self._fd = None
         self.primary = True
+        if sys.platform == 'darwin':
+            self._lock_macos(name)
+            return
         if sys.platform != 'win32':
             return
         self._kernel = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -63,10 +67,37 @@ class SingleInstance:
             self.close()
             raise
 
+    def _lock_macos(self, name):
+        import fcntl
+        from .config import DATA
+        suffix = hashlib.sha256(name.encode()).hexdigest()[:12]
+        path = os.path.join(DATA, f'instance-{suffix}.lock')
+        fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        try:
+            # 先读通知，再尝试加锁，避免漏掉初始化期间的第二次启动。
+            self._wake = os.pread(fd, 8, 0)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                self.primary = False
+                os.pwrite(fd, os.urandom(8), 0)
+            self._fd = fd
+        except Exception:
+            os.close(fd)
+            raise
+
     def activation_requested(self):
+        if self._fd is not None and self.primary:
+            wake = os.pread(self._fd, 8, 0)
+            if wake != self._wake:
+                self._wake = wake
+                return True
         return bool(self._event and self._kernel.WaitForSingleObject(self._event, 0) == 0)
 
     def close(self):
+        if self._fd is not None:
+            os.close(self._fd)  # 不删除锁文件，避免其他进程锁到另一份 inode。
+            self._fd = None
         if self._mutex:
             if self.primary:
                 self._kernel.ReleaseMutex(self._mutex)

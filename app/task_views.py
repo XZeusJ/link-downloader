@@ -1,5 +1,6 @@
 """下载页和结果卡片共用的进度行与任务提示。"""
 import os
+import sys
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 from . import core, ffprog, icons, theme, logsafe, ui
@@ -264,7 +265,9 @@ class TaskHint(QWidget):
              '以后下 B站 视频不带弹幕（输入框下面的「弹幕」关掉了）。刚才这个视频：再点一次「下载」，就是没有弹幕的'),
             ('以后两个都留', 'keep_original', True, '以后原视频和弹幕版都会留下（设置 → 字幕与弹幕 里可以改）'),
             ('就要弹幕版', '', None, '')]),
-        'subs': ('字幕存成了和视频同名的 .srt 文件，放在一起：用 PotPlayer、VLC、MPC-HC 打开视频会自动显示。'
+        'subs': ('字幕已存为与视频同名的 .srt 文件。将它们放在同一文件夹，用 IINA 或 VLC 打开视频即可加载字幕。'
+                 if sys.platform == 'darwin' else
+                 '字幕存成了和视频同名的 .srt 文件，放在一起：用 PotPlayer、VLC、MPC-HC 打开视频会自动显示。'
                  'Windows 自带的播放器要在字幕菜单里手动选这个文件。', [
                      ('以后把字幕放进视频文件里', 'embed_subs', True,
                       '以后下载的字幕会放进视频文件里，在播放器的字幕菜单里开关（设置 → 字幕与弹幕 里可以改）'),

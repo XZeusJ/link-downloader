@@ -60,6 +60,7 @@ FILES = []              # 选文件的窗口要「选中」哪些
 BILI_QR = ['waiting']   # 问 B站「扫了没有」时回什么
 SEEN = set()            # 真的开过的弹窗：模块.类名
 LIST = os.path.join(ROOT, 'tools', 'gui_items.txt')         # 每个测试里应当看得见哪些字
+MAC_DIFF = os.path.join(ROOT, 'tools', 'gui_items_macos.txt')
 SAVE_LIST = os.environ.get('VD_ITEMS') == 'save'
 WORDS = {}              # 这一条测试里看得见的：(在哪一类东西上, 按钮 / 菜单 / 文字……, 字)。用字典，记得先后
 
@@ -285,7 +286,9 @@ def guard():
         # 开程序：换 __init__，不换整个类（yt_dlp 会继承它）。QProcess 是另一条路（设置里更新内核用它跑 pip）
         (subprocess.Popen, '__init__', deny('想开程序', lambda _self, args=(), *_a, **_k: args)),
         (QProcess, 'start', deny('想开程序', lambda *a: a[1:])),
-        (os, 'startfile', opened('startfile')), (QDesktopServices, 'openUrl', opened('openUrl')),
+        (QDesktopServices, 'openUrl', opened('openUrl')),
+        *((mod, 'open_path', opened('startfile')) for mod in app_modules().values()
+          if vars(mod).get('open_path') is gui.ui_kit.open_path),
         # 各页和控件也会直接导入这个函数，逐处替换，真正的进程启动仍由上面拦截。
         *((mod, 'reveal_in_explorer', opened('reveal')) for mod in app_modules().values()
           if vars(mod).get('reveal_in_explorer') is gui.reveal_in_explorer),
@@ -324,6 +327,11 @@ def guard():
         (gui, 'ffmpeg_dir', lambda: os.path.join(BOX, 'ffmpeg')), (library_ui, 'probe', lambda *_a, **_k: MEDIA),
         (library_ui.LibraryCovers, '_from_video', staticmethod(lambda *_: QImage.fromData(png()))),
     ]
+    if sys.platform == 'darwin':
+        from PySide6.QtGui import QFontDatabase
+        # 机器上另装的字体和 Node / Deno 不应改变设置页的基准。
+        out += [(QFontDatabase, 'families', lambda *_a: ['PingFang SC', 'Menlo']),
+                (core, '_find_js_runtimes', lambda verify=True: {'node': {}})]
     with contextlib.suppress(ImportError):
         import winsound
         out.append((winsound, 'MessageBeep', opened('beep')))
@@ -674,6 +682,10 @@ def look(w, name='', now=False):
 def _plain(text):
     """每次不一样的去掉：数字写成 N，路径写成 <路径>，几分钟前都算「刚刚」；太长的只留前面"""
     text = re.sub(r'<[^>]+>', '', text)
+    if sys.platform == 'darwin':
+        # macOS 的临时目录很长，详情页还会插入零宽断字和中间省略号。
+        text = re.sub(r'(?:/\u200b?private)?/\u200b?(?:var/\u200b?folders/\u200b?|tmp/\u200b?vd-test-)\S+',
+                      '<路径>', text)
     # TEMP 可能有空格。只有本次测试的目录前缀可以跨空格，路径后面的操作文字仍须核对。
     if ' ' in BOX and ':' in text:
         # 详情页在斜杠、下划线、长单词等位置加断行机会，评论窗口会从中间缩短路径。
@@ -715,7 +727,7 @@ def words(w):
     return [x for x in out if x[1]]
 
 
-def listed():
+def listed(base=False):
     """名单：{哪个测试: {看得见的}}。一样东西只写在第一个看见它的测试下面"""
     out, now = {}, None
     with contextlib.suppress(FileNotFoundError), open(LIST, encoding='utf-8') as f:
@@ -724,6 +736,15 @@ def listed():
                 now = out.setdefault(line[1:-1], set())
             elif line and not line.startswith('#'):
                 now.add(tuple(line.split('\t')))
+    if sys.platform == 'darwin' and not base:
+        with open(MAC_DIFF, encoding='utf-8') as f:
+            for line in f.read().splitlines():
+                if line.startswith('['):
+                    now = out.setdefault(line[1:-1], set())
+                elif line.startswith('+'):
+                    now.add(tuple(line[1:].split('\t')))
+                elif line.startswith('-'):
+                    now.remove(tuple(line[1:].split('\t')))
     return out
 
 
@@ -744,6 +765,17 @@ _new = {}
 
 
 def save_list():
+    if sys.platform == 'darwin':
+        original = listed(base=True)
+        with open(MAC_DIFF, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('# Intel Mac 界面与 gui_items.txt 的差异。在 Mac 上设 VD_ITEMS=save 运行 test_gui_smoke.py 更新。\n')
+            for test in sorted(set(original) | set(_new)):
+                before, after = original.get(test, set()), set(_new.get(test, []))
+                if before != after:
+                    f.write(f'\n[{test}]\n')
+                    for sign, items in [('-', before - after), ('+', after - before)]:
+                        f.writelines(sign + '\t'.join(x) + '\n' for x in sorted(items))
+        return
     with open(LIST, 'w', encoding='utf-8', newline='\n') as f:
         f.write('# test_gui_smoke.py 的每个测试里应当看得见哪些字，是它自己写的，不要手改。怎么来的、怎么重新写，见 guikit.py 开头。\n'
                 '# 一样东西只写在第一个看见它的测试下面。N 是数字。\n')

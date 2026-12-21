@@ -1,0 +1,18 @@
+链接解析下载器 · Intel Mac 版
+
+Copyright (C) 2026 MoyerZhang-Claude
+macOS 适配与构建脚本见 https://github.com/XZeusJ/link-downloader
+原项目、修改后的应用和 Go 网盘引擎均按 GPL-3.0 提供。许可全文见共用声明。
+
+Qt / PySide6 / shiboken6 6.11.3 © The Qt Company Ltd. and contributors，LGPL-3.0。
+程序动态加载框架。使用者可替换为兼容的修改版本并为调试这些修改进行逆向工程。
+Qt 源码见 https://download.qt.io/archive/qt/6.11/6.11.3/single/
+Qt for Python 源码见 https://code.qt.io/cgit/pyside/pyside-setup.git/tag/?h=v6.11.3
+
+FFmpeg、ffprobe 来自 https://evermeet.cx/ffmpeg/ 的 macOS Intel 静态构建，采用 GPL-3.0。
+源码见 https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz，构建选项可通过 ffmpeg -buildconf 查看。
+组件列表见 https://evermeet.cx/ffmpeg/info/ffmpeg/9.1
+Deno 来自 https://github.com/denoland/deno/releases/tag/v2.9.9 ，采用 MIT 许可。
+
+下方列出构建环境中的依赖声明，部分工具仅在构建时使用。后附的原项目共用声明含其他平台的版本说明，
+此 Mac 构建的实际依赖版本以本页和 macos/requirements.txt 为准。

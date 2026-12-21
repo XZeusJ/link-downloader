@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QGridLayout, QLabel, QSizePolicy, QWidget
 from . import details, icons, ui
 from .config import DATA, exe_name, ffmpeg_dir
 from .theme import c
+from .ui_kit import open_path
 from .widgets import compose_thumb
 
 _NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
@@ -213,7 +214,7 @@ class VideoCard(QWidget):
     def mouseReleaseEvent(self, e):
         if e.button() == Qt.LeftButton and self._on_cover(e.position()):
             if self.exists and os.path.exists(self.rec['filepath']):
-                os.startfile(self.rec['filepath'])
+                open_path(self.rec['filepath'])
             else:
                 self.win.notify('文件已不在原来的位置（被移动或删除了），可以右键「重新解析」再下一次', 'error')
 
