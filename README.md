@@ -4,9 +4,13 @@
 
 这个分支基于 [MoyerZhang-Claude/link-downloader 2.9.2](https://github.com/MoyerZhang-Claude/link-downloader/tree/7d517bfe8cdf2f321fc946cbd7d3fec5ff2fb0fe)，适配 **Intel Mac（x86_64）和 macOS 15 及以上版本**。使用前请先看 [使用条款与免责声明](#使用条款与免责声明)。
 
-**[Mac 安装、使用与构建](使用文档/macOS.md)** · [新手帮助](使用文档/新手帮助.md) · [功能说明](使用文档/功能说明.md) · [上游 Windows 和 Android 下载](https://github.com/MoyerZhang-Claude/link-downloader/releases/latest)
+**[下载 Intel Mac 版 2.9.2（ZIP，152 MiB）](https://github.com/XZeusJ/link-downloader/releases/download/v2.9.2-macos/LinkDownloader-2.9.2-macos-x86_64.zip)** · [发布说明与 SHA-256 校验](https://github.com/XZeusJ/link-downloader/releases/tag/v2.9.2-macos) · [Mac 安装与使用](使用文档/macOS.md)
 
-已有 Mac 压缩包时，解压后将 `链接解析下载器.app` 拖到「应用程序」。从源码构建时，先安装 Xcode 命令行工具及 uv 或 Python 3.13，然后在仓库根目录运行以下命令。
+解压后将 `链接解析下载器.app` 拖到「应用程序」。此包使用本地临时签名，未经 Apple 公证。M 系列 Mac 可在 macOS 15、26、27 上通过 [Rosetta](https://support.apple.com/zh-cn/102527) 尝试运行，尚未在 M 系列真机上验证。
+
+[新手帮助](使用文档/新手帮助.md) · [功能说明](使用文档/功能说明.md) · [上游 Windows 和 Android 下载](https://github.com/MoyerZhang-Claude/link-downloader/releases/latest)
+
+如需从源码构建，先安装 Xcode 命令行工具及 uv 或 Python 3.13，然后在仓库根目录运行以下命令。
 
 ```sh
 bash macos/build.sh --test

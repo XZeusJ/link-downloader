@@ -2,6 +2,10 @@
 
 本分支基于 [链接解析下载器 2.9.2](https://github.com/MoyerZhang-Claude/link-downloader/tree/7d517bfe8cdf2f321fc946cbd7d3fec5ff2fb0fe)，适用于 **Intel 处理器和 macOS 15 或更高版本**。已在 macOS 15.7.9 上运行。应用内置 Python、Qt、FFmpeg、ffprobe、Deno 和网盘引擎，使用时无需单独安装这些工具。
 
+**[下载 Intel Mac 版 2.9.2](https://github.com/XZeusJ/link-downloader/releases/download/v2.9.2-macos/LinkDownloader-2.9.2-macos-x86_64.zip)** · [发布说明与文件校验](https://github.com/XZeusJ/link-downloader/releases/tag/v2.9.2-macos)
+
+**M 系列 Mac** 可在 macOS 15、26、27 上通过 Rosetta 尝试运行此 x86_64 版本。首次启动时若系统提示安装 Rosetta，按提示操作即可。尚未在 Apple 芯片上实测。根据 [Apple 的说明](https://support.apple.com/zh-cn/102527)，从 macOS 28 开始，Rosetta 的支持范围仅限于部分旧游戏，届时此应用需要原生 arm64 或通用版本。
+
 ## 打开与下载
 
 1. 已经安装时，在访达的「应用程序」里双击「链接解析下载器」。若拿到的是 `LinkDownloader-版本号-macos-x86_64.zip`，先解压，再把整个 `链接解析下载器.app` 拖到「应用程序」。
